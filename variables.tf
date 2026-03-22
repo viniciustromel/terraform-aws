@@ -1,0 +1,41 @@
+variable "aws_region" {
+  description = "AWS region where the resources will be created"
+  type        = string
+  default     = "us-east-2"
+}
+
+variable "project_name" {
+  description = "Project name for tags"
+  type        = string
+  default     = "terraform-ec2-nginx"
+}
+
+variable "vpc_cidr" {
+  description = "CIDR da VPC"
+  type        = string
+  default     = "10.0.0.0/16"
+}
+
+variable "public_subnet_cidr" {
+  description = "Public subnet CIDR"
+  type        = string
+  default     = "10.0.1.0/24"
+}
+
+variable "availability_zone" {
+  description = "Subnet availability zone"
+  type        = string
+  default     = "us-east-2a"
+}
+
+variable "instance_type" {
+  description = "EC2 instance type"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "allowed_ssh_cidr" {
+  description = "CIDR allowed for SSH"
+  type        = string
+  default     = "0.0.0.0/0"
+}
