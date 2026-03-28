@@ -20,8 +20,7 @@ resource "aws_vpc" "main" {
   enable_dns_support   = true
 
   tags = {
-    Name    = "${var.project_name}-vpc"
-    Project = var.project_name
+    Name = "${local.name_prefix}-vpc"
   }
 }
 
@@ -32,8 +31,7 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name    = "${var.project_name}-public-subnet"
-    Project = var.project_name
+    Name = "${local.name_prefix}-public-subnet"
   }
 }
 
@@ -41,8 +39,7 @@ resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name    = "${var.project_name}-igw"
-    Project = var.project_name
+    Name = "${local.name_prefix}-igw"
   }
 }
 
@@ -55,8 +52,7 @@ resource "aws_route_table" "public" {
   }
 
   tags = {
-    Name    = "${var.project_name}-public-rt"
-    Project = var.project_name
+    Name = "${local.name_prefix}-public-rt"
   }
 }
 
@@ -95,8 +91,7 @@ resource "aws_security_group" "web" {
   }
 
   tags = {
-    Name    = "${var.project_name}-sg"
-    Project = var.project_name
+    Name = "${local.name_prefix}-sg"
   }
 }
 
@@ -132,7 +127,6 @@ resource "aws_instance" "web" {
               EOF
 
   tags = {
-    Name    = "${var.project_name}-ec2"
-    Project = var.project_name
+    Name = "${local.name_prefix}-ec2"
   }
 }

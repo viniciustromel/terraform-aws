@@ -5,13 +5,25 @@ variable "aws_region" {
 }
 
 variable "project_name" {
-  description = "Project name for tags"
+  description = "Project name"
   type        = string
-  default     = "terraform-ec2-nginx"
+  default     = "tf-ec2-nginx"
+}
+
+variable "environment" {
+  description = "Project environment"
+  type        = string
+  default     = "dev"
+}
+
+variable "owner" {
+  description = "Responsible for the project"
+  type        = string
+  default     = "Vinicius"
 }
 
 variable "vpc_cidr" {
-  description = "CIDR da VPC"
+  description = "VPC CIDR"
   type        = string
   default     = "10.0.0.0/16"
 }
