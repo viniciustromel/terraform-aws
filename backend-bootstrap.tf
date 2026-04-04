@@ -38,13 +38,3 @@ resource "aws_dynamodb_table" "tf_lock" {
     Name = "${local.name_prefix}-tf-lock"
   }
 }
-
-terraform {
-  backend "s3" {
-    bucket         = "vtromel-ec2-nginx-dev-tfstate"
-    key            = "terraform.tfstate"
-    region         = "us-east-1"
-    dynamodb_table = "vtromel-ec2-nginx-dev-tf-lock"
-    encrypt        = true
-  }
-}
