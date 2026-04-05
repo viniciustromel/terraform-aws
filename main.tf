@@ -1,3 +1,20 @@
+module "network" {
+  source             = "./modules/network"
+  project_name       = var.project_name
+  environment        = var.environment
+  vpc_cidr           = var.vpc_cidr
+  public_subnet_cidr = var.public_subnet_cidr
+  availability_zone  = var.availability_zone
+}
+
+module "security" {
+  source           = "./modules/security"
+  project_name     = var.project_name
+  environment      = var.environment
+  vpc_id           = module.network.vpc_id
+  allowed_ssh_cidr = var.allowed_ssh_cidr
+}
+
 data "aws_ami" "amazon_linux" {
   most_recent = true
 
@@ -14,92 +31,11 @@ data "aws_ami" "amazon_linux" {
   }
 }
 
-resource "aws_vpc" "main" {
-  cidr_block           = var.vpc_cidr
-  enable_dns_hostnames = true
-  enable_dns_support   = true
-
-  tags = {
-    Name = "${local.name_prefix}-vpc"
-  }
-}
-
-resource "aws_subnet" "public" {
-  vpc_id                  = aws_vpc.main.id
-  cidr_block              = var.public_subnet_cidr
-  availability_zone       = var.availability_zone
-  map_public_ip_on_launch = true
-
-  tags = {
-    Name = "${local.name_prefix}-public-subnet"
-  }
-}
-
-resource "aws_internet_gateway" "main" {
-  vpc_id = aws_vpc.main.id
-
-  tags = {
-    Name = "${local.name_prefix}-igw"
-  }
-}
-
-resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.main.id
-
-  route {
-    cidr_block = "0.0.0.0/0"
-    gateway_id = aws_internet_gateway.main.id
-  }
-
-  tags = {
-    Name = "${local.name_prefix}-public-rt"
-  }
-}
-
-resource "aws_route_table_association" "public" {
-  subnet_id      = aws_subnet.public.id
-  route_table_id = aws_route_table.public.id
-}
-
-resource "aws_security_group" "web" {
-  name        = "${var.project_name}-sg"
-  description = "Security group for HTTP and SSH"
-  vpc_id      = aws_vpc.main.id
-
-  ingress {
-    description = "HTTP"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  egress {
-    description = "Exit allowed"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "${local.name_prefix}-sg"
-  }
-}
-
 resource "aws_instance" "web" {
   ami                         = data.aws_ami.amazon_linux.id
   instance_type               = var.instance_type
-  subnet_id                   = aws_subnet.public.id
-  vpc_security_group_ids      = [aws_security_group.web.id]
+  subnet_id                   = module.network.public_subnet_id
+  vpc_security_group_ids      = [module.security.security_group_id]
   associate_public_ip_address = true
 
   key_name = "terraform-key"
@@ -112,17 +48,87 @@ resource "aws_instance" "web" {
               systemctl start nginx
 
               cat <<HTML > /usr/share/nginx/html/index.html
-              <!DOCTYPE html>
-              <html>
-              <head>
-                <title>Terraform na AWS</title>
-              </head>
-              <body style="font-family: Arial; text-align: center; margin-top: 50px;">
-                <h1>Deploy with Terraform working</h1>
-                <p>Instance provisioned on AWS with Terraform</p>
-                <p>Project: ${var.project_name}</p>
-              </body>
-              </html>
+  <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Responda SIM ou NÃO</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 100px;
+      background-color: #f5f5f5;
+    }
+
+    h1 {
+      margin-bottom: 40px;
+    }
+
+    .btn {
+      padding: 15px 30px;
+      font-size: 18px;
+      margin: 10px;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+    }
+
+    #sim {
+      background-color: #4CAF50;
+      color: white;
+    }
+
+    #nao {
+      background-color: #f44336;
+      color: white;
+      position: absolute;
+    }
+
+    #mensagem {
+      margin-top: 40px;
+      font-size: 24px;
+      color: #333;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Sim ou não?</h1>
+
+  <button id="sim" class="btn">Sim</button>
+  <button id="nao" class="btn">Não</button>
+
+  <div id="mensagem">Sabia que você ia dizer sim</div>
+
+  <script>
+    const btnSim = document.getElementById("sim");
+    const btnNao = document.getElementById("nao");
+    const mensagem = document.getElementById("mensagem");
+
+    // Quando clicar em "Sim"
+    btnSim.addEventListener("click", () => {
+      mensagem.style.display = "block";
+    });
+
+    // Quando passar o mouse no "Não"
+    btnNao.addEventListener("mouseover", () => {
+      const larguraJanela = window.innerWidth;
+      const alturaJanela = window.innerHeight;
+
+      const novaPosX = Math.random() * (larguraJanela - 100);
+      const novaPosY = Math.random() * (alturaJanela - 50);
+
+      btnNao.style.left = novaPosX + "px";
+      btnNao.style.top = novaPosY + "px";
+    });
+  </script>
+
+</body>
+</html>
               HTML
               EOF
 
